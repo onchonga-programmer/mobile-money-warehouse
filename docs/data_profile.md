@@ -82,3 +82,65 @@ labels at load time. (See ADR: zero-amount handling, to be written.)
 
 **Open question:** The decision covers the core ledger. Whether these 16 rows
 stay in the ML marts as labelled examples is not decided yet.
+## 4. Sender history
+
+**Question:** How many transactions does each sender have? Sender-based
+velocity features need senders that appear more than once.
+**Evidence:** `sql/02_queries/04_sender_history.sql`
+
+| transactions per sender | senders | % of senders |
+|---|---|---|
+| 1 | 6,344,009 | 99.85% |
+| 2 | 9,283 | 0.15% |
+| 3 | 15 | 0.00% |
+
+Check: 6,344,009 + 2 × 9,283 + 3 × 15 = 6,362,620 = total rows, so each
+transaction is counted once. There are 6,353,307 distinct senders.
+
+**Conclusion:**
+- 99.85% of senders appear exactly once, and no sender appears more than 3 times.
+- Only 9,298 senders (0.15%) have any repeat, and they account for 18,611
+  transactions, about 0.29% of all rows.
+- A feature like "transactions by this sender in the previous N hours" would
+  be empty for virtually every row, so it carries almost no signal.
+
+**Decision:** Do not build sender-history features. Sender identity is not
+used as the modeling entity. (See ADR: receiver-based entity choice, to be
+written.)
+
+## 5. Receiver history (customer receivers)
+
+**Question:** How many transactions does each customer receiver get? Receiver
+features need receivers with repeat history.
+**Evidence:** `sql/02_queries/05_receiver_history.sql`
+**Scope:** `name_dest LIKE 'C%'` (merchants excluded), **all transaction types,
+whole 31 days**.
+
+| receives | receivers | % of receivers |
+|---|---|---|
+| 1 | 113,396 | 19.83% |
+| 2 | 75,962 | 13.28% |
+| 3-5 | 139,224 | 24.34% |
+| 6-10 | 113,093 | 19.77% |
+| 11+ | 130,286 | 22.78% |
+
+Check: the buckets sum to 571,961 customer receivers.
+
+**Conclusion:**
+- 80.17% of customer receivers (458,565) receive two or more transactions, and
+  66.89% (382,603) receive three or more.
+- This is the opposite of the sender picture (0.15% repeat), so receivers are
+  the entity that has history.
+
+**Limits of this evidence:**
+- Counts cover all types over the full month. They show that history *exists*,
+  not that it falls inside the short windows (e.g. 24 hours) that velocity
+  features use. That needs its own check.
+- Counts over the whole period include future rows, so they are for profiling
+  only and must never be used as features (leakage).
+- The same table restricted to `type IN ('TRANSFER', 'CASH_OUT')`, the scored
+  population, has not been run yet.
+
+**Decision:** Use the receiver (`name_dest`, customers only) as the primary
+entity for history features. Features will be computed only from rows strictly
+before the current one. (See ADR: receiver-based entity choice, to be written.)
