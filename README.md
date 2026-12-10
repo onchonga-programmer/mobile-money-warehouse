@@ -55,6 +55,7 @@ Generated agents, merchants, regions, KYC tiers, and fee schedules are planned a
 
 - [`sql/00_setup/01_schemas.sql`](sql/00_setup/01_schemas.sql) creates the warehouse schemas.
 - [`sql/01_raw/01_paysim.sql`](sql/01_raw/01_paysim.sql) defines the raw PaySim table.
+- ['sql/02_queries] queries to analyse te data
 - [`sql/10_core/01_dim_customer.sql`](sql/10_core/01_dim_customer.sql) defines a customer dimension with KYC tier and effective dates.
 - [`sql/10_core/02_fact_transactions.sql`](sql/10_core/02_fact_transactions.sql) defines a transaction fact table with amount, balances, timestamp, and fraud labels.
 
